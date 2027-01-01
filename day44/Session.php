@@ -10,13 +10,16 @@ if(isset($_SESSION['id'])){
 if(isset($_POST['email'])){
     $email=$_POST['email'];
     $password=$_POST['password'];
-    $password=md5($password);
-    $sql= "Select * from student where Email='$email' and Password='$password'";
-    $result= $conn->query($sql);
+    $stmt=$conn->prepare("Select * from student where Email=?");
+    $stmt->bind_param("s",$email);
+    $stmt->execute();
+    $result=$stmt->get_result();
+    $row=$result->num_rows==1 ? $result->fetch_assoc() : null;
     
-    if($result->num_rows==1){
+    // password_hash() is the safe way to store passwords; md5 is only for old accounts
+    if($row && (password_verify($password,$row['Password']) || hash_equals($row['Password'],md5($password)))){
       
-        $row=$result->fetch_assoc();
+        session_regenerate_id(true);
         $_SESSION['id']=$row['Id'];
         $_SESSION['email']=$row['Email'];
         $_SESSION['Name']=$row['First_Name'].' '.$row['Last_Name'];
@@ -33,12 +36,12 @@ if(isset($_POST['email'])){
 ?>
 <?php
    if(isset($_GET['success'])){
-      echo '<div class="success">'.$_GET['success'] .'</div>';
+      echo '<div class="success">'.htmlspecialchars($_GET['success']) .'</div>';
 
    }
 
    if(isset($error)){
-      echo '<div class="error">'.$error .'</div>';
+      echo '<div class="error">'.htmlspecialchars($error) .'</div>';
 
    }
 
